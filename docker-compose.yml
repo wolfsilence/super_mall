@@ -1,0 +1,46 @@
+# author: liyiming
+services:
+  mysql:
+    image: mysql:8.0
+    environment:
+      MYSQL_ROOT_PASSWORD: root_secret
+      MYSQL_DATABASE: mall
+      MYSQL_USER: mall
+      MYSQL_PASSWORD: mall_secret
+    ports:
+      # 主机 3306 常被本机 MySQL 占用，映射到 3307 避免冲突；容器内仍为 3306，api 服务名连接不变
+      - "3307:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+    command:
+      - mysqld
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_unicode_ci
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-uroot", "-proot_secret"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+      start_period: 20s
+
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    ports:
+      - "8000:8000"
+    environment:
+      APP_NAME: super_mall
+      DEBUG: "false"
+      API_V1_PREFIX: /api/v1
+      MYSQL_HOST: mysql
+      MYSQL_PORT: "3306"
+      MYSQL_USER: mall
+      MYSQL_PASSWORD: mall_secret
+      MYSQL_DATABASE: mall
+    depends_on:
+      mysql:
+        condition: service_healthy
+
+volumes:
+  mysql_data:
